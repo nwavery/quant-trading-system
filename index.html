@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building and operating a quant trading system, solo</title>
+<meta name="description" content="A writeup of the engineering and research discipline behind a solo-built systematic equity trading system, with an honest record of what went wrong.">
+<meta name="author" content="Nathan Avery">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E">
+<style>
+  html, body { margin: 0; padding: 0; }
+</style>
+<style>
+  :root {
+    --ground: #F4F5F7;
+    --surface: #FFFFFF;
+    --ink: #16191F;
+    --muted: #565D68;
+    --faint: #878E99;
+    --line: #E1E4E9;
+    --line-strong: #CDD2DA;
+    --accent: #9C6C1B;
+    --accent-soft: rgba(156, 108, 27, 0.11);
+    --pos: #2F6F4F;
+    --neg: #9C4436;
+
+    --serif: Charter, "Bitstream Charter", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+    --measure: 64ch;
+    --step--1: 0.82rem;
+    --step-0: 1.06rem;
+    --step-1: 1.24rem;
+    --step-2: 1.62rem;
+    --step-3: 2.3rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0E1115;
+      --surface: #14181E;
+      --ink: #E5E8ED;
+      --muted: #9BA2AD;
+      --faint: #6C7480;
+      --line: #242A32;
+      --line-strong: #333B45;
+      --accent: #D6A44A;
+      --accent-soft: rgba(214, 164, 74, 0.13);
+      --pos: #5FB088;
+      --neg: #D07A6B;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #0E1115;
+    --surface: #14181E;
+    --ink: #E5E8ED;
+    --muted: #9BA2AD;
+    --faint: #6C7480;
+    --line: #242A32;
+    --line-strong: #333B45;
+    --accent: #D6A44A;
+    --accent-soft: rgba(214, 164, 74, 0.13);
+    --pos: #5FB088;
+    --neg: #D07A6B;
+  }
+  :root[data-theme="light"] {
+    --ground: #F4F5F7;
+    --surface: #FFFFFF;
+    --ink: #16191F;
+    --muted: #565D68;
+    --faint: #878E99;
+    --line: #E1E4E9;
+    --line-strong: #CDD2DA;
+    --accent: #9C6C1B;
+    --accent-soft: rgba(156, 108, 27, 0.11);
+    --pos: #2F6F4F;
+    --neg: #9C4436;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: var(--step-0);
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page {
+    max-width: calc(var(--measure) + 6rem);
+    margin: 0 auto;
+    padding: clamp(2rem, 5vw, 4.5rem) clamp(1.15rem, 5vw, 3rem) 5rem;
+  }
+
+  .wrap { max-width: var(--measure); }
+
+  /* ---------- Header ---------- */
+  header.masthead {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 2.2rem;
+    margin-bottom: 3rem;
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.9rem;
+  }
+  .kicker span { color: var(--faint); }
+  .kicker span.on { color: var(--accent); }
+
+  h1 {
+    font-family: var(--sans);
+    font-weight: 620;
+    font-size: var(--step-3);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    margin: 0 0 1.1rem;
+  }
+  .standfirst {
+    font-size: var(--step-1);
+    color: var(--muted);
+    max-width: 58ch;
+    margin: 0;
+  }
+  .standfirst em { color: var(--ink); font-style: italic; }
+  .byline {
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin: 1.35rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.55rem;
+  }
+  .byline .who { color: var(--ink); font-weight: 600; }
+  .byline a { color: var(--accent); text-decoration: none; }
+  .byline a:hover { text-decoration: underline; }
+  .byline .dot { color: var(--faint); }
+
+  /* ---------- Sections ---------- */
+  section { margin-top: 3.4rem; }
+  .eyebrow {
+    font-family: var(--sans);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0 0 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 1.6rem;
+    height: 1px;
+    background: var(--accent);
+    flex: none;
+  }
+  h2 {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: var(--step-2);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    margin: 0 0 1rem;
+  }
+  h3 {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: var(--step-0);
+    letter-spacing: -0.005em;
+    margin: 1.7rem 0 0.35rem;
+  }
+  p { margin: 0 0 1.05rem; max-width: var(--measure); }
+  p:last-child { margin-bottom: 0; }
+  strong { font-weight: 700; color: var(--ink); }
+  a { color: var(--accent); text-underline-offset: 2px; text-decoration-thickness: 1px; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.94em; }
+  .pos { color: var(--pos); }
+  .neg { color: var(--neg); }
+
+  .lede {
+    font-size: var(--step-1);
+    color: var(--muted);
+    border-left: 2px solid var(--line-strong);
+    padding-left: 1.2rem;
+    margin-bottom: 1.6rem;
+  }
+
+  /* ---------- Data table ---------- */
+  .scroll { overflow-x: auto; margin: 0.4rem 0 0; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: var(--step--1);
+  }
+  .spec th, .spec td {
+    text-align: left;
+    padding: 0.62rem 1rem 0.62rem 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: baseline;
+  }
+  .spec th {
+    font-family: var(--sans);
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+    width: 42%;
+  }
+  .spec td { font-family: var(--serif); }
+  .spec td b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  .perf { width: 100%; font-family: var(--mono); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .perf th, .perf td { padding: 0.6rem 1.1rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  .perf th:first-child, .perf td:first-child { text-align: left; font-family: var(--sans); font-weight: 500; color: var(--muted); }
+  .perf thead th { color: var(--faint); font-family: var(--sans); font-weight: 600; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; border-bottom-color: var(--line-strong); }
+
+  /* ---------- Headline stat tiles ---------- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.85rem;
+    margin: 0.4rem 0 1.9rem;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--accent);
+    border-radius: 3px;
+    padding: 1.15rem 1.15rem 1.25rem;
+  }
+  .stat .figure {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 1.95rem;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .stat .figure.interval { font-size: 1.4rem; }
+  .stat .label {
+    font-family: var(--sans);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin-top: 0.85rem;
+  }
+  .stat .sub {
+    font-family: var(--serif);
+    font-size: 0.82rem;
+    line-height: 1.42;
+    color: var(--muted);
+    margin-top: 0.34rem;
+  }
+  @media (max-width: 620px) { .stats { grid-template-columns: 1fr; } }
+
+  /* ---------- Engineering pillars ---------- */
+  .pillar { margin-top: 1.6rem; padding-left: 1.1rem; border-left: 2px solid var(--line); }
+  .pillar:first-of-type { margin-top: 0.6rem; }
+  .pillar h3 { margin-top: 0; color: var(--accent); }
+
+  /* ---------- Postmortem callout ---------- */
+  .postmortem {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--accent);
+    border-radius: 3px;
+    padding: 1.5rem 1.6rem;
+    margin-top: 0.5rem;
+  }
+  .postmortem .tag {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 0.9rem;
+  }
+  .postmortem p:last-child { margin-bottom: 0; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--accent-soft);
+    padding: 0.08em 0.35em;
+    border-radius: 3px;
+  }
+
+  /* ---------- Ledger entries ---------- */
+  .ledger { margin-top: 1rem; display: flex; flex-direction: column; gap: 1.7rem; }
+  .entry { }
+  .entry .fail { margin-bottom: 0.5rem; }
+  .entry .change {
+    display: flex;
+    gap: 0.7rem;
+    font-size: 0.96rem;
+    color: var(--muted);
+    padding-left: 0.1rem;
+  }
+  .entry .change::before {
+    content: "\2192";
+    color: var(--accent);
+    font-family: var(--mono);
+    flex: none;
+    font-style: normal;
+  }
+  .entry .change em { font-style: italic; }
+
+  /* ---------- Caveats ---------- */
+  .caveats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1rem; }
+  .caveats li {
+    padding-left: 1.4rem;
+    position: relative;
+    color: var(--muted);
+    font-size: 0.98rem;
+  }
+  .caveats li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1.5px solid var(--neg);
+    border-radius: 50%;
+  }
+  .caveats li strong { color: var(--ink); }
+
+  /* ---------- Footer ---------- */
+  footer {
+    margin-top: 4rem;
+    padding-top: 1.6rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    color: var(--faint);
+    max-width: var(--measure);
+  }
+  footer .stack { color: var(--muted); margin-bottom: 1rem; }
+  footer .stack b { color: var(--ink); font-weight: 600; }
+
+  @media (max-width: 560px) {
+    .spec th { width: auto; white-space: normal; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="wrap">
+
+    <header class="masthead">
+      <div class="kicker">
+        <span class="on">Systematic equity trading</span>
+        <span>Built &amp; operated solo</span>
+        <span>2026</span>
+      </div>
+      <h1>Building and operating a quant trading system, solo</h1>
+      <p class="standfirst">A senior Java developer's five-month build: a systematic equity system, deployed and running live on paper since May. It ships alongside <em>a complete record of everything that turned out to be wrong.</em></p>
+      <p class="byline">
+        <span class="who">Nathan Avery</span>
+        <span class="dot">/</span>
+        <a href="https://github.com/nwavette">GitHub</a>
+        <span class="dot">/</span>
+        <a href="https://www.linkedin.com/in/nathan-avery-009697283/">LinkedIn</a>
+      </p>
+    </header>
+
+    <p class="lede">This is a writeup of the engineering and the research discipline. It isn't a pitch. The edge is small, but it is not imaginary: it survives survivorship correction, transaction costs, and deflation for search, which is where most apparent edges disappear. What I think is most useful here, though, is the discipline that let me tell the difference.</p>
+
+    <section>
+      <p class="eyebrow">What the system does</p>
+      <p>A daily long-only US large-cap equity book plus a rule-based cross-asset trend overlay.</p>
+      <p>A gradient-boosted ranker scores the universe each morning. The book holds a small concentrated slice under sector and position-level constraints, on a multi-week hold, entered in overlapping daily tranches so only a fraction turns over on any day. The trend sleeve is volatility-targeted and rebalanced on a fixed cadence. Both execute against a broker REST API. Specific parameters, features and thresholds are omitted deliberately; see the note at the end.</p>
+    </section>
+
+    <section>
+      <p class="eyebrow">Scale &amp; shape</p>
+      <div class="scroll">
+        <table class="spec">
+          <tbody>
+            <tr><th>Feature panel</th><td>~500 symbols over ~27 years, <b>2.9M rows</b>, 61 engineered features, 1.7&nbsp;GB on disk</td></tr>
+            <tr><th>Survivorship-corrected panel</th><td>779 symbols (current plus delisted), <b>4.1M rows</b></td></tr>
+            <tr><th>Morning critical path</th><td>fetch, rebuild, rescore, signals in <b>~9 min</b> wall clock</td></tr>
+            <tr><th>Data ingest</th><td><b>~543</b> rate-limited API calls/day against a 72/min ceiling, with backoff and resume</td></tr>
+            <tr><th>Concurrent state</th><td>~137 open position tranches across ~17 distinct symbols at any time</td></tr>
+            <tr><th>Execution</th><td>Two independent executors, idempotent per trading day, <code>flock</code>-guarded</td></tr>
+            <tr><th>Retrain</th><td>Monthly walk-forward against a pinned artifact; scoring is daily against that artifact</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:1.4rem">It runs unattended on a deliberately single-node VM. Single-node is a choice, not an oversight: recovery <em>is</em> the redundancy, and I've drilled it. Full rebuild from a bare VM takes ~20 minutes.</p>
+    </section>
+
+    <section>
+      <p class="eyebrow">What the Java background contributed</p>
+      <h2>Mostly a systems problem, not a modelling one</h2>
+      <p>Most of what made it work is ordinary production engineering. The parts that came directly from writing backend Java for a living: treating the broker as the system of record and everything local as cache; idempotency, because a cron job <em>will</em> run twice; fail-closed defaults, because the expensive failure is trading on stale or unconfirmed state rather than missing a day; locking around jobs that must not overlap; and reconciliation as a standing process rather than something you do when a number looks off.</p>
+      <p>The trading-specific parts, meaning survivorship correction, deflated significance testing and factor attribution, I taught myself for this project. The engineering discipline is the part I already had, and it's the part that mattered more.</p>
+    </section>
+
+    <section>
+      <p class="eyebrow">The engineering</p>
+      <div class="pillar">
+        <h3>Testing</h3>
+        <p><span class="num">179</span> tests, in CI on every push to main and every pull request. They pin the things that silently rot: config values, dashboard labels, scorer behaviour. Worth being precise: none of the failures below was caught by a test. They were caught by audits, re-measurement, and adversarial review. Tests stop known-good behaviour regressing; they don't find what you didn't think to check.</p>
+      </div>
+      <div class="pillar">
+        <h3>Fail-closed operation</h3>
+        <p>If the system can't confirm what it holds, it doesn't trade. Staleness gates so a stalled feed can't cause trading on old prices. Market-holiday handling. An 11-check watchdog with paging escalation.</p>
+      </div>
+      <div class="pillar">
+        <h3>Reproducibility</h3>
+        <p>Every headline number regenerates from one documented command against shipped derived data, no API keys required. When I superseded a set of numbers I kept the old basis runnable behind an environment flag, so anyone can reproduce the thing I retracted and see the difference.</p>
+      </div>
+      <div class="pillar">
+        <h3>Provenance</h3>
+        <p>Model artifacts are pinned by filename. The daily scoring dump stamps model, mode and git SHA into every row, and downstream consumers refuse to run on a mismatch. I added this after realising a derived file carried no provenance at all and could have come from any of four models.</p>
+      </div>
+      <div class="pillar">
+        <h3>Track integrity</h3>
+        <p>Daily equity archive, weekly reconciliation of live fills against backtest expectation, and a hash-chained attestation record anchored to external storage, so the track can't be retroactively edited, including by me.</p>
+      </div>
+    </section>
+
+    <section>
+      <p class="eyebrow">A bug worth showing</p>
+      <div class="postmortem">
+        <div class="tag">Postmortem &middot; silent near-inversion</div>
+        <p>A review of a prediction-export pipeline found that a single non-numeric value anywhere in the score column would make pandas type the whole column as a string, after which the ranking sorted <strong>lexicographically</strong>. Because most scores were negative, and <code>'-0.1' &gt; '-0.09'</code> as text, that silently produced a <strong>near-inverted</strong> output: rank correlation <span class="num neg">-0.87</span> against correct, with <span class="num">484 of 496</span> names mis-ranked.</p>
+        <p>It passed every validation check I'd written. It also defeated the human sanity check I'd added as a backstop, because the positive scores were uniformly formatted and happened to sort correctly either way. The top of the list looked right while the rest was upside down.</p>
+        <p>Found by adversarial review, not by testing. It's now a hard dtype assertion with an explicit refusal path.</p>
+      </div>
+    </section>
+
+    <section>
+      <p class="eyebrow">How I try to avoid fooling myself</p>
+      <div class="pillar">
+        <h3>A written kill ledger</h3>
+        <p><span class="num">47</span> numbered entries: the idea, the mechanism it was meant to exploit, the exact test, the statistic that killed it, and a command to reproduce. Mostly negative results, recorded because a negative result you didn't write down is one you'll pay to rediscover.</p>
+      </div>
+      <div class="pillar">
+        <h3>Testing against the right null</h3>
+        <p>The book is long-only in a rising market, so it wins most trades by construction. The honest benchmark isn't a coin flip. It's what an arbitrary stock did over the same holding window. Measured that way, a <span class="num">71%</span> trade win rate is a <span class="num pos">+9.35pp</span> selection edge, not a 21-point one.</p>
+      </div>
+      <div class="pillar">
+        <h3>Counting the sample honestly</h3>
+        <p>Those 140 trades span 22 symbols over 21 exit days. They're overlapping positions in one market regime, nowhere near independent. Clustering by symbol, the 95% confidence interval is <span class="num">[40%, 78%]</span> and still contains 50%. A binomial interval on n=140 would have looked far more convincing and been wrong.</p>
+      </div>
+      <div class="pillar">
+        <h3>Correcting for survivorship</h3>
+        <p>Backtesting today's index members over history quietly assumes you knew which firms would survive. Headline numbers run on a panel that adds delisted names back. It costs a lot of apparent performance, which is the point.</p>
+      </div>
+      <div class="pillar">
+        <h3>Deflating for search</h3>
+        <p>Probabilistic and Deflated Sharpe, minimum track record length, purged cross-validation, block-bootstrap confidence intervals on every Sharpe difference, paired year-level tests. After a year of searching, a new "improvement" is noise until proven otherwise.</p>
+      </div>
+    </section>
+
+    <section>
+      <p class="eyebrow">Things I got wrong, and what each one changed</p>
+      <div class="ledger">
+        <div class="entry">
+          <p class="fail"><strong>A paper account drew down <span class="num neg">-46.6%</span> while the index returned <span class="num pos">+27.4%</span>.</strong> Risk management was effectively disabled in production, with stops off and an unreachable take-profit, while the entry price in local state had drifted up to 5x from what the broker actually filled. One position was recorded at $419 against a fill near $80, so every percentage-based exit was computing against fiction.</p>
+          <p class="change"><em>Produced the fail-closed state handling and the weekly broker reconciliation. The bug wasn't in the model. It was in trusting local state over the broker as the system of record.</em></p>
+        </div>
+        <div class="entry">
+          <p class="fail"><strong>I retired a model I'd already deployed and written up.</strong> It cleared a weaker validation gate at deploy time. Run through the survivorship-corrected gate, it fell below benchmark.</p>
+          <p class="change"><em>Produced a single canonical gate that every candidate model must pass, and a published reversal of the earlier claim.</em></p>
+        </div>
+        <div class="entry">
+          <p class="fail"><strong>I restated my own headline numbers twice.</strong> Once after finding they'd been computed on a configuration that hadn't run in three weeks, and once after finding a series labelled "live" was built on a universe including an instrument I'd removed two months earlier. The second changed no published figure at the precision I quote, but the pipeline was still wrong.</p>
+          <p class="change"><em>Produced the provenance stamping above, and a habit of reproducing the old number on the old basis before replacing it.</em></p>
+        </div>
+        <div class="entry">
+          <p class="fail"><strong>I was wrong by ~8x on a capacity estimate</strong>, from reading a single trailing-median value during a volume spike instead of a percentile over history. Everything downstream inherited it.</p>
+          <p class="change"><em>Produced a standing rule: any metric from a single point-in-time reading is suspect until it's a distribution.</em></p>
+        </div>
+        <div class="entry">
+          <p class="fail"><strong>Two of my own evaluation criteria turned out to be statistically powerless.</strong> I'd been citing "combined Sharpe unchanged" as evidence a change was safe. Then I checked: deleting the <em>entire</em> overlay sleeve moves combined Sharpe by only <span class="num">0.07</span>, because it's volatility-targeted down to ~0.6% of total portfolio variance. The metric couldn't distinguish a good sleeve from no sleeve at all.</p>
+          <p class="change"><em>Produced a check on the power of a criterion before using it. "The number didn't move" is only informative if the number could have moved.</em></p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <p class="eyebrow">What the performance actually is</p>
+      <p>Across an 18-year survivorship-corrected backtest, net of about 30bps round-trip costs, the edge is measurable and statistically clear of zero.</p>
+      <div class="stats">
+        <div class="stat">
+          <div class="figure">+1.27</div>
+          <div class="label">Sharpe ratio</div>
+          <div class="sub">Survivorship-corrected, net of costs. The same figure holds over both the 18-year and the 8-year window.</div>
+        </div>
+        <div class="stat">
+          <div class="figure">+0.63</div>
+          <div class="label">Edge over benchmark TR</div>
+          <div class="sub">2008 to 2026 basis; +0.46 over 2018 to 2026. Positive in both.</div>
+        </div>
+        <div class="stat">
+          <div class="figure interval">[+0.8, +1.8]</div>
+          <div class="label">95% CI on Sharpe</div>
+          <div class="sub">2008 to 2026. The interval does not include zero.</div>
+        </div>
+      </div>
+      <p>The same numbers by period, with drawdown:</p>
+      <div class="scroll">
+        <table class="perf">
+          <thead>
+            <tr><th></th><th>2018-2026</th><th>2008-2026</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Sharpe</td><td class="pos">+1.27</td><td class="pos">+1.27</td></tr>
+            <tr><td>95% CI</td><td>[+0.5, +2.0]</td><td>[+0.8, +1.8]</td></tr>
+            <tr><td>Max drawdown</td><td class="neg">-34.7%</td><td class="neg">-40.8%</td></tr>
+            <tr><td>Edge over benchmark TR</td><td class="pos">+0.46</td><td class="pos">+0.63</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:1.6rem">And the reasons not to take that at face value, which I weigh just as heavily:</p>
+      <ul class="caveats">
+        <li><strong>Naive backtests in this domain overstate live results by roughly 2 to 3x.</strong> The figure above is already survivorship-corrected so carries a smaller haircut, but a haircut nonetheless. I plan against the low end of the interval, not the point estimate.</li>
+        <li>The live track is <strong>44 trading days</strong>, only <strong>15</strong> of them on the current configuration. That's about half a standard deviation from zero at the realized volatility. Not evidence yet.</li>
+        <li>The recent-window predictive signal is <strong>statistically borderline</strong>: rank information coefficient t&nbsp;&asymp;&nbsp;1.9, confidence interval includes zero.</li>
+        <li>Deep drawdowns are inherent to the design, not a tail scenario.</li>
+        <li><strong>Capacity is a config knob, not a strategy limit, and the deployed book had it switched off.</strong> The exact deployed book has near-zero capacity, but only because one nano-cap at <span class="num">$64k/day</span> of dollar volume bound it on two-thirds of days while the liquidity floor in the executor defaulted to zero. Switch it on and the same book carries about <span class="num">$40M</span> in the equity sleeve at no measurable Sharpe cost (give-up <span class="num">-0.08</span>, confidence interval includes zero), and roughly <span class="num">$70M</span> at the account level, where the binding constraint moves to the trend sleeve's commodity ETFs rather than the stock book. The honest other side: a floored book is materially different from the unfiltered one the live track ran on. I found all of this by re-measuring a number I'd quoted for two months, and it moved the answer in both directions.</li>
+        <li><strong>A factor regression showed realized exposures weren't what I'd named them.</strong> Regressing returns on standard factor proxies gave loadings of the opposite sign to what the feature families implied. (Those proxies were ETF-based long/short spreads rather than the academic factor series, so treat them as indicative.) The label was wrong and the regression was right, which is the reason to run one instead of trusting feature names.</li>
+      </ul>
+    </section>
+
+    <section>
+      <p class="eyebrow">What I'd want to work on</p>
+      <p>Trading systems and the infrastructure around them: execution paths, market-data pipelines, reconciliation, and the correctness and observability problems that show up when a system moves money without a human watching. I'd be useful on day one owning production trading infrastructure in Java, and I'd want to keep working near the research side rather than purely on plumbing.</p>
+      <p>Happy to walk through any of the above, including the mistakes, in more detail than this document has room for.</p>
+    </section>
+
+    <footer>
+      <p class="stack"><b>Stack.</b> Java professionally; Python for research and execution here. Gradient-boosted ranking models, pandas data pipeline, FastAPI monitoring service, Docker, cloud VM with cron orchestration, broker REST integration, GitHub Actions CI, hash-chained attestation with external anchoring.</p>
+      <p>Strategy source, model artifacts, feature engineering, parameters and thresholds are not published. This covers engineering and methodology only. Nothing here is investment advice, and the performance figures are backtests carrying the caveats stated above.</p>
+    </footer>
+
+  </div>
+</div>
+
+</body>
+</html>
