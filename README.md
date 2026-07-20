@@ -1,8 +1,8 @@
 # Building and operating a quant trading system, solo
 
-**Nathan Avery** &nbsp;·&nbsp; [GitHub](https://github.com/nwavette) &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/nathan-avery-009697283/)
+**Nathan Avery** &nbsp;·&nbsp; [GitHub](https://github.com/nwavery) &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/nathan-avery-009697283/)
 
-> Read it as a formatted page: **https://nwavette.github.io/quant-trading-system/**
+> Read it as a formatted page: **https://nwavery.github.io/quant-trading-system/**
 
 ---
 
@@ -11,8 +11,10 @@ trading system, deployed it, and have been running it live on paper since May, a
 record of everything that turned out to be wrong. That includes several things I'd already shipped
 and written up.
 
-This is a writeup of the engineering and the research discipline. It isn't a pitch. The strategy's
-edge is thin, and the most useful thing here is probably the record of how I found that out.
+This is a writeup of the engineering and the research discipline. It isn't a pitch. The edge is
+small, but it is not imaginary: it survives survivorship correction, transaction costs, and deflation
+for search, which is where most apparent edges disappear. What I think is most useful here, though,
+is the discipline that let me tell the difference.
 
 ---
 
@@ -164,7 +166,7 @@ Survivorship-corrected, net of ~30bps round-trip costs:
 | max drawdown | -34.7% | -40.8% |
 | edge over benchmark total return | +0.46 | +0.63 |
 
-And the reasons not to take that at face value, which matter more:
+And the reasons not to take that at face value, which I weigh just as heavily:
 
 - **Naive backtests in this domain overstate live results by roughly 2 to 3x.** The figure above is
   already survivorship-corrected so carries a smaller haircut, but a haircut nonetheless. I plan

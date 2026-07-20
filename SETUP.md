@@ -8,7 +8,7 @@ This folder is a ready-to-publish GitHub Pages site.
 
 ## 1. Identity (already filled in)
 
-The byline in `index.html` and `README.md` links your GitHub (`nwavette`) and LinkedIn. Email is intentionally left off to avoid scrapers; if you ever want it shown, add `mailto:nwavette@gmail.com` as another byline link.
+The byline in `index.html` and `README.md` links your GitHub (`nwavery`) and LinkedIn. Email is intentionally left off to avoid scrapers; if you ever want it shown, add `mailto:nwavette@gmail.com` as another byline link.
 
 ## 2. Create the repo and push
 
@@ -20,7 +20,7 @@ From this directory:
 
 Create an EMPTY public repo named `quant-trading-system` on github.com (New repository, do not add a README or license), then:
 
-    git remote add origin https://github.com/nwavette/quant-trading-system.git
+    git remote add origin https://github.com/nwavery/quant-trading-system.git
     git push -u origin main
 
 ## 3. Turn on Pages
@@ -29,7 +29,7 @@ Repo Settings > Pages > Source: "Deploy from a branch" > Branch: `main` and `/ (
 
 After about a minute the site is live at:
 
-    https://nwavette.github.io/quant-trading-system/
+    https://nwavery.github.io/quant-trading-system/
 
 ## 4. Optional
 
