@@ -207,6 +207,19 @@ Java professionally; Python for research and execution here. Gradient-boosted ra
 data pipeline, FastAPI monitoring service, Docker, cloud VM with cron orchestration, broker REST
 integration, GitHub Actions CI, hash-chained attestation with external anchoring.
 
+## Companion writeups
+
+Three deeper writeups on the parts of this that are pure engineering and research discipline, at the
+same altitude as this page (methodology and process, no strategy specifics):
+
+- **[The kill ledger](docs/kill-ledger.md)** how I record the experiments that failed, why the
+  negatives are the point, and a curated abstracted sample of what did not survive the gate.
+- **[The validation harness](docs/validation-harness.md)** the single canonical gate a candidate
+  model has to pass: pre-registration, purged cross-validation, deflated significance, and checking a
+  criterion for power before trusting it.
+- **[Disaster recovery](docs/disaster-recovery.md)** why the system runs single-node on purpose,
+  what is backed up, and the restore drill measured end to end.
+
 ---
 
 *Strategy source, model artifacts, feature engineering, parameters and thresholds are not published.
