@@ -60,7 +60,7 @@ already had, and it's the part that mattered more.
 
 ## The engineering
 
-**Testing.** 179 tests, in CI on every push to main and every pull request. They pin the things that
+**Testing.** 184 tests, in CI on every push to main and every pull request. They pin the things that
 silently rot: config values, dashboard labels, scorer behaviour. Worth being precise about what they
 did *not* do. None of the failures below was caught by a test. They were caught by audits,
 re-measurement, and adversarial review. Tests stop known-good behaviour regressing; they don't find
