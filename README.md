@@ -90,12 +90,19 @@ column would make pandas type the whole column as a string, after which the rank
 silently produced a **near-inverted** output: rank correlation **-0.87** against correct, with 484
 of 496 names mis-ranked.
 
-It passed every validation check I'd written. It also defeated the human sanity check I'd added as a
-backstop, because the positive scores were uniformly formatted and happened to sort correctly either
-way. The top of the list looked right while the rest was upside down.
+The failure was at a type boundary. A column the rest of the pipeline treats as numeric arrived as
+text, and nothing downstream was in a position to notice. Sorting is defined on both types, so there
+was no error to raise. The program did exactly what it was told, to the wrong type.
 
-Found by adversarial review, not by testing. It's now a hard dtype assertion with an explicit
-refusal path.
+It passed every validation check I'd written, because those checks tested values and the problem was
+the type. It also defeated the human sanity check I'd added as a backstop: the positive scores were
+uniformly formatted and happened to sort correctly either way, so the top of the list looked right
+while the rest was upside down.
+
+Found by adversarial review, not by testing. The fix is a hard dtype assertion at the boundary with an
+explicit refusal path, so the pipeline stops instead of emitting a plausible answer. That is the part
+I actually took away. A check downstream can only catch the cases it thought to look for. A constraint
+at the boundary makes the bad state unrepresentable.
 
 ## How I try to avoid fooling myself
 
